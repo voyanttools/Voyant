@@ -1,5 +1,8 @@
 import {Corpus, Table, Load, Util, Chart, Categories, Analysis} from 'voyant';
 
+import * as LLM from './llm.js'
+import * as LLM_LIBRARY from './llm_library.js'
+
 import Notebook from './notebook';
 import Metadata from './metadata';
 
@@ -18,6 +21,8 @@ Util.DataViewer = DataViewer;
  * @namespace Spyral
  */
 const Spyral = {
+	LLM,
+	LLM_LIBRARY,
 	Notebook,
 	Util,
 	Metadata,
