@@ -1,5 +1,6 @@
 package org.voyanttools.voyant;
 
+import java.io.File;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -57,7 +58,7 @@ public class FlexibleParametersFactory {
 	 * @return {@link FlexibleParameters} instance
 	 * @throws Exception
 	 */
-	public FlexibleParameters getInstance(HttpServletRequest request, boolean allowLocalFileSystemAccess) throws Exception {
+	private FlexibleParameters getInstance(HttpServletRequest request, boolean allowLocalFileSystemAccess) throws Exception {
 
 		if (request == null) {
 			throw new NullPointerException("illegal request");
@@ -72,8 +73,7 @@ public class FlexibleParametersFactory {
 		
 		if (JakartaServletFileUpload.isMultipartContent(request) && !(request instanceof Voyant.PostedInputRequestWrapper)) {
 			final List<DiskFileItem> items = getRequestItems(request);
-			String tmpDir = System.getProperty("java.io.tmpdir");
-			Path tmpPath = Paths.get(tmpDir, "tmp.voyant.uploads");
+			Path tmpPath = InputSourcesBuilder.getTemporaryUploadsPath();
 			if (!Files.exists(tmpPath)) {
 				Files.createDirectory(tmpPath);
 			}
@@ -84,15 +84,9 @@ public class FlexibleParametersFactory {
 				}
 				else { // file form field: this is uploaded, therefore the local access check can be bypassed
 					Path path = Files.createTempDirectory(tmpPath, "tmp.voyant.uploads");
-					String rawName = item.getName();
-					String safeName = Paths.get(rawName).getFileName().toString();
-					Path fileTarget = path.resolve(safeName).normalize();
-					if (!fileTarget.startsWith(path)) {
-						throw new SecurityException("Illegal path traversal");
-					}
-
-					item.write(fileTarget);
-					parametersDecoder.decodeParameter("upload", fileTarget.toString(), true);
+					File file = InputSourcesBuilder.resolveSafeFile(path, item.getName());
+					item.write(file.toPath());
+					parametersDecoder.decodeParameter("upload", file.toString(), true);
 				}
 			}
 		}
