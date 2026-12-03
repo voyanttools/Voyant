@@ -68,9 +68,11 @@ without having to reload all the documents each time. You can export a link for 
 tools clicking on the “Export” (diskette) icon in the blue bar at the top, or export a link for an individual tool by 
 clicking on the “Export” icon in one of the tool panes.
 
-Generally speaking, a corpus will remain accessible as long as it accessed at least once a month.
-
 ![Export Bookmark](imgs/ui/start/save-bookmark.png)
+
+Generally speaking, a corpus will remain accessible as long as it accessed at least once a month. We occasionally clean up the server storage and remove corpora that haven’t been used in the past year.
+
+That said, we recognize that corpora can be used and/or cited in publications, and while they may not be regularly accessed it’s important that they not be removed. As such we are working on implementing a system for persistence that will involve creating a [Voyant Consortium](https://voyant-tools.info) account and registering your corpora there. Once complete it will be widely announced via the Voyant newsletter, mailing list, and Voyant Consortium website.
 
 ## Next Steps
 
