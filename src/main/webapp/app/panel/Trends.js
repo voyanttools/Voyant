@@ -584,10 +584,14 @@ Ext.define('Voyant.panel.Trends', {
     	});
 
     	config.series.forEach(function(serie) {
+			var hasData = config.store.findBy(function(record) {
+				var val = record.get(serie.yField);
+				return val !== null && val !== undefined && !isNaN(val);
+			}) !== -1;
     		Ext.applyIf(serie, {
 				stacked: serie.type=='bar' ? false : true,
 				showInLegend: chartType=='barline' && serie.type=='line' ? false : true,
-    			smooth: true,
+    			smooth: hasData,
     			showMarkers: serie.type=='bar' ? false : true,
     			marker: chartType=='barline' && serie.type=='line' ? null : {
     			    type: 'circle',
