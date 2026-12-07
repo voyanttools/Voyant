@@ -1,6 +1,6 @@
 import {Corpus, Table, Load, Util, Chart, Categories, Analysis} from 'voyant';
 
-import * as LLM from './llm.js'
+import * as LLM from './llm_library'
 
 import Notebook from './notebook';
 import Metadata from './metadata';
