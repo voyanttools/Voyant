@@ -238,7 +238,7 @@
       },
       "analysis": {
         "type": "String",
-        "doc": "The type of analysis to perform. Options are: 'ca', 'pca', and 'tsne'."
+        "doc": "The type of analysis to perform. Options are: 'ca', 'pca', 'tsne', and 'corpusTerms'."
       },
       "docId": {
         "type": "String",

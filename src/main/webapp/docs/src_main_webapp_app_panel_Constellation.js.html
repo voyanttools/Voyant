@@ -80,6 +80,7 @@ Ext.define('Voyant.panel.Constellation', {
 	alias: 'widget.constellation',
 	statics: {
 		i18n: {
+			corpusTerms: "Embeddings",
 			title: 'Constellation',
 			options: 'Options',
 			selectedTerms: 'Selected Terms',
@@ -104,7 +105,7 @@ Ext.define('Voyant.panel.Constellation', {
 			/**
 			 * @memberof Tools.Constellation
 			 * @instance
-			 * @property {String} analysis The type of analysis to perform. Options are: 'ca', 'pca', and 'tsne'.
+			 * @property {String} analysis The type of analysis to perform. Options are: 'ca', 'pca', 'tsne', and 'corpusTerms'.
 			 */
 			analysis: 'ca',
 
@@ -146,6 +147,7 @@ Ext.define('Voyant.panel.Constellation', {
 		caStore: undefined,
 		pcaStore: undefined,
 		tsneStore: undefined,
+		corpusTermsStore: undefined,
 
 		jsLoaded: false,
 		corpusLoaded: false,
@@ -156,7 +158,7 @@ Ext.define('Voyant.panel.Constellation', {
 		maxStrength: 1000,
 		// maxConnections: 50,
 		linkStrength: 1500,
-		bodyStrength: -1500,
+		bodyStrength: 1500,
 
 		options: [{xtype: 'stoplistoption'}]
 	},
@@ -169,15 +171,19 @@ Ext.define('Voyant.panel.Constellation', {
 	initComponent: function() {
 		this.setCaStore(Ext.create('Voyant.data.store.CAAnalysis', {
 			parentPanel: this,
-			listeners: { load: this.handleData, scope: this }
+			listeners: { load: this.handleAnalysis, scope: this }
 		}));
 		this.setPcaStore(Ext.create('Voyant.data.store.PCAAnalysis', {
 			parentPanel: this,
-			listeners: { load: this.handleData, scope: this }
+			listeners: { load: this.handleAnalysis, scope: this }
 		}));
 		this.setTsneStore(Ext.create('Voyant.data.store.TSNEAnalysis', {
 			parentPanel: this,
-			listeners: { load: this.handleData, scope: this }
+			listeners: { load: this.handleAnalysis, scope: this }
+		}));
+		this.setCorpusTermsStore(Ext.create('Voyant.data.store.CorpusTerms', {
+			parentPanel: this,
+			listeners: { load: this.handleTerms, scope: this }
 		}));
 
 		Ext.apply(this, {
@@ -196,7 +202,7 @@ Ext.define('Voyant.panel.Constellation', {
 							var svg = cmp.getEl().down('svg');
 							if (svg) {
 								d3.select(svg.dom).attr('width', width).attr('height', height);
-								Ext.Function.defer(this.zoomToFit, 50, this);
+								// Ext.Function.defer(this.zoomToFit, 50, this);
 							}
 						},
 						scope: this
@@ -230,7 +236,8 @@ Ext.define('Voyant.panel.Constellation', {
 						items: [
 							{text: this.localize('ca'), itemId: 'analysis_ca', group:'analysis', xtype: 'menucheckitem'},
 							{text: this.localize('pca'), itemId: 'analysis_pca', group:'analysis', xtype: 'menucheckitem'},
-							{text: this.localize('tsne'), itemId: 'analysis_tsne', group:'analysis', xtype: 'menucheckitem'}
+							{text: this.localize('tsne'), itemId: 'analysis_tsne', group:'analysis', xtype: 'menucheckitem'},
+							{text: this.localize('corpusTerms'), itemId: 'analysis_corpusTerms', group:'analysis', xtype: 'menucheckitem'}
 						],
 						listeners: {
 							render: function(field) {
@@ -268,39 +275,14 @@ Ext.define('Voyant.panel.Constellation', {
 					xtype: 'container',
 					html: '&lt;hr style="border: none; border-top: 1px solid #cfcfcf;"/>'
 				},{
-					text: this.localize('distance'),
-					menu: {
-						items: [
-							{text: this.localize('cosine'), itemId: 'metric_cosine', group: 'metric', xtype: 'menucheckitem'},
-							{text: this.localize('euclidean'), itemId: 'metric_euclidean', group: 'metric', xtype: 'menucheckitem'}
-						],
-						listeners: {
-							render: function(field) {
-								field.child('#metric_'+this.getMetric()).setChecked(true);
-							},
-							click: function(menu, item) {
-								if (item !== undefined) {
-									var metric = item.getItemId().split('_')[1];
-									if (metric !== this.getMetric()) {
-										this.setMetric(metric);
-										this.loadFromApis();
-									}
-								}
-							},
-							scope: this
-						}
-					}
-				},{
 					xtype: 'slider',
 					fieldLabel: this.localize('maxStrength'),
+					value: this.getMaxStrength(),
 					minValue: 0,
-					maxValue: 100,
+					maxValue: 2000,
 					increment: 1,
 					listeners: {
-						render: function(field) {
-							field.setValue(this.getMaxStrength());
-						},
-						changecomplete: function(field, newVal) {
+						change: function(field, newVal) {
 							this.setMaxStrength(newVal);
 							this.updateGraph();
 						},
@@ -316,8 +298,10 @@ Ext.define('Voyant.panel.Constellation', {
 					listeners: {
 						change: function(field, newVal) {
 							this.setLinkStrength(newVal);
-							this.getChartData().simulation.force("link").distance(x => x.sim * newVal);
-    						this.getChartData().simulation.alpha(1).restart();
+							let chartData = this.getChartData();
+							if (!chartData) return;
+							chartData.simulation.force("link").distance(x => x.sim * newVal);
+							chartData.simulation.alpha(1).restart();
 						},
 						scope: this
 					}
@@ -331,8 +315,10 @@ Ext.define('Voyant.panel.Constellation', {
 					listeners: {
 						change: function(field, newVal) {
 							this.setBodyStrength(newVal);
-							this.getChartData().simulation.force("body").strength(-newVal);
-    						this.getChartData().simulation.alpha(1).restart();
+							let chartData = this.getChartData();
+							if (!chartData) return;
+							chartData.simulation.force("body").strength(-newVal);
+							chartData.simulation.alpha(1).restart();
 						},
 						scope: this
 					}
@@ -345,8 +331,10 @@ Ext.define('Voyant.panel.Constellation', {
 					boxLabel: this.localize('hideUnselected'),
 					listeners: {
 						change: function(field, val) {
-							this.getChartData().hide_unselected = val;
-							Voyant.panel.Constellation.constellation.update_graph(this.getChartData());
+							let chartData = this.getChartData();
+							if (!chartData) return;
+							chartData.hide_unselected = val;
+							Voyant.panel.Constellation.constellation.update_graph(chartData);
 						},
 						scope: this
 					}
@@ -374,13 +362,17 @@ Ext.define('Voyant.panel.Constellation', {
 								console.log("adding value")
 								var record = records[0];
 								var node = this.parseSelection(record.get('label'));
-								this.getChartData().selection.add(node.id);
-								Voyant.panel.Constellation.constellation.update_graph(this.getChartData(), false);
+								let chartData = this.getChartData();
+								if (!chartData) return;
+								chartData.selection.add(node.id);
+								Voyant.panel.Constellation.constellation.update_graph(chartData, false);
 							},
 							remove: function(store, records) {
 								var record = records[0];
-								this.getChartData().selection.delete(record.get('id'));
-								Voyant.panel.Constellation.constellation.update_graph(this.getChartData(), false);
+								let chartData = this.getChartData();
+								if (!chartData) return;
+								chartData.selection.delete(record.get('id'));
+								Voyant.panel.Constellation.constellation.update_graph(chartData, false);
 							},
 							scope: this
 						}
@@ -413,6 +405,7 @@ Ext.define('Voyant.panel.Constellation', {
 				this.getCaStore().setCorpus(corpus);
 				this.getPcaStore().setCorpus(corpus);
 				this.getTsneStore().setCorpus(corpus);
+				this.getCorpusTermsStore().setCorpus(corpus);
 
 				this.setCorpusLoaded(true);
 				if (this.getJsLoaded()) {
@@ -460,29 +453,25 @@ Ext.define('Voyant.panel.Constellation', {
 		
 		var graphId = 'constellationGraph';
 		var svg = d3.select(el.dom).append('svg').attr('width', width).attr('height', height).attr('id', graphId);
-		
+		let simulation;
+
 		[svg, simulation] = Voyant.panel.Constellation.constellation.init_graph(width, height, graphId);
 
 		simulation.force("link").distance(x => x.sim * this.getLinkStrength());
-		simulation.force("body").strength(this.getBodyStrength());
+		simulation.force("body").strength(-this.getBodyStrength());
 
 		svg.select("#nodes").on('click', function(event) {
-			// let selection = this.getChartData().selection;
-			// let id = event.target.__data__.id
-			// if (selection.has(id)) {
-			// 	this.down("#selectedTerms").getStore().remove([event.target.__data__], true)
-			// } else {
-			// 	this.down('#selectedTerms').getStore().loadRawData([event.target.__data__], true);
-			// }
+			let data = event.target.__data__;
+    	if (!data) return;
 
-			// console.log(this.down('#selectedTerms').getStore())
-
-			//console.log(event.target.__data__)
-			this.down('#selectedTerms').getStore().loadRawData([event.target.__data__], true);
-			// this.dispatchEvent('termsClicked', this, [term]);
+			let store = this.down('#selectedTerms').getStore();
+			let idx = store.findExact('id', data.id)
+			if (idx !== -1) {
+				store.removeAt(idx);
+			} else {
+				store.add({id: data.id, label: data.label});
+			}
 		}.bind(this));
-
-		var metric = this.getMetric() === 'cosine' ? Voyant.panel.Constellation.vec.cosine_similarity : Voyant.panel.Constellation.vec.distance;
 
 		var selection = new Set();
 		this.down('#selectedTerms').getStore().each(function(r) {
@@ -492,7 +481,7 @@ Ext.define('Voyant.panel.Constellation', {
 		this.setChartData({
 			svg: svg,
 			simulation: simulation,
-			metric: metric,
+			metric: Voyant.panel.Constellation.vec.cosine_similarity,
 			cutoff: this.getMaxStrength(),
 			// connections: this.getMaxConnections(),
 			hidden: false,//document.getElementById("hidetext").checked,
@@ -505,6 +494,8 @@ Ext.define('Voyant.panel.Constellation', {
 
 	updateGraph: function() {
 		var chartData = this.getChartData();
+		if (!chartData) return;
+
 		chartData.cutoff = this.getMaxStrength();
 		// chartData.connections = this.getMaxConnections();
 
@@ -531,14 +522,55 @@ Ext.define('Voyant.panel.Constellation', {
 			this.getPcaStore().load({
 				params: params
 			});
+		} else if (this.getApiParam("analysis") === "corpusTerms") {
+			this.getCorpusTermsStore().load({
+				params: params
+			})
 		} else {
+			console.log(this.getApiParam("analysis"))
 			this.getCaStore().load({
 				params: params
 			});
 		}
 	},
 
-	handleData: function(store) {
+	loadHuggingFace: function() {
+		if (!this._hfPromise) {
+			let me = this;
+			this._hfPromise = Voyant.panel.Constellation.loadHuggingFace().catch(e => {
+				me._hfPromise = null;
+				throw e;
+			})
+		}
+		return this._hfPromise;
+	},
+
+	handleTerms: function(store, records) {
+		let tokens = records.map(x => x.getData())
+
+		let model_input = {};
+
+		tokens.forEach(token => model_input[token.term] = token.term)
+
+		this.loadHuggingFace().then(hg => {
+			let model_data = {
+				name: "minishlab/potion-multilingual-128m-onnx", // TODO: Add model selector.
+				type: "feature-extraction",
+				args: {},
+				runtime_args: {pooling: "mean", normalize: true},
+			}
+
+			// TODO: Warn user that model is loading.
+			hg.load_embed_model(model_data).then(() => {
+				// TODO: Warn user that model is creating vector embeddings.
+				hg.populate_embed_data(model_input).then(nodes => {
+					this.handleData(nodes);
+				})
+			})
+		})
+	},
+
+	handleAnalysis: function(store) {
 		var rec = store.getAt(0);
 		var tokens = rec.getTokens();
 		var data = tokens.map(function(token) { return token.getData(); });
@@ -554,6 +586,12 @@ Ext.define('Voyant.panel.Constellation', {
 			}
 		});
 
+		this.handleData(nodes);
+	},
+
+	handleData: function(nodes) {
+
+
 		var selectedTermsToRemove = [];
 		var selectedTermsStore = this.down('#selectedTerms').getStore();
 		selectedTermsStore.each(function(record) {
@@ -568,8 +606,7 @@ Ext.define('Voyant.panel.Constellation', {
 		
 		this.down('#selectedTerms').getSearch().store.loadRawData(nodes);
 
-		var metric = this.getMetric() === 'cosine' ? Voyant.panel.Constellation.vec.cosine_similarity : Voyant.panel.Constellation.vec.distance;
-		let edges = Voyant.panel.Constellation.constellation.generate_edges(nodes, metric);
+		let edges = Voyant.panel.Constellation.constellation.generate_edges(nodes, Voyant.panel.Constellation.vec.cosine_similarity);
 		
 		this.initGraph(nodes, edges);
 		this.updateGraph();
@@ -611,7 +648,6 @@ Ext.define('Voyant.panel.Constellation', {
 
 		return Voyant.panel.Constellation.constellation.insert_node(selection, selection, temp, chartData)
 	}
-	
 });
 </code></pre>
         </article>
