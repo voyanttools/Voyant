@@ -10,7 +10,7 @@ function formatTopics(topicData) {
         return x.words.map(y => y.word)
       })
     } else {
-      throw new Error ("Function only accepts a Voyant topic object or an Array of Arrays of tokens.")
+      throw new Error ("Function only accepts a Voyant topic object or an Array of tokens.")
     }
   }
 
