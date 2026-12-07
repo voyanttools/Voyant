@@ -1,51 +1,56 @@
-import { pipeline, cos_sim } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.0.0-next.7"
+import { pipeline } from "../transformers/transformers-4-3-2.js";
 
-let model = undefined;
-const model_name = "jinaai/jina-embeddings-v2-base-code"
+let embed_config = undefined;
 
-
-export async function load_browser_model() {
-  console.log("start load");
-  try {
-    model = await pipeline("feature-extraction", model_name);
-    console.log("end load");
+export async function load_embed_model(config) {
+  if (embed_config && embed_config.model && embed_config.name === config.name) {
     return true
-  } catch (e) {
-    model = undefined
-    console.log("failed to load model");
-    console.log(e);
-    return false
   }
+
+  const model = await pipeline(config.type, config.name, config.args);
+  embed_config = {...config, model}
 }
 
-export function hg_cos_sim(x, y) {
-  const sim = cos_sim(x, y);
-  return (sim * -1) + 1
-}
 
-export function submit(words) {
-  if (model === undefined) {
+export async function process_embed_data(data) {
+  if (embed_config === undefined) {
     return false;
   }
 
-  return model(words, {
-    pooling: "mean",
-    normalize: true,
+  const embeddings = await embed_config.model(data, embed_config.runtime_args);
+
+  let output = []
+  data.forEach((text, index) => {
+    output.push(Array.from(embeddings[index].data))
   })
+
+  return output
 }
 
 
+export async function populate_embed_data(words, max_dims) {
+  let labels = [],
+      data = [];
 
-export async function populate_data(words) {
-  const embeddings = await submit(words);
+  for (let [key, value] of Object.entries(words)) {
+    labels.push(key);
+    data.push(value);
+  }
 
+  const embeddings = await process_embed_data(data);
   let nodes = [];
 
-  words.forEach((word, index) => {
+  labels.forEach((label, index) => {
+
+    let v = embeddings[index]
+    if (max_dims !== undefined) {
+      v = embeddings[index].slice(0, max_dims)
+    }
+
     nodes.push({
-      id: word,
-      label: word,
-      vector: embeddings[index].data,
+      id: label,
+      label: label,
+      vector: v,
     })
   });
 
