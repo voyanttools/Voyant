@@ -137,14 +137,14 @@ export function create_graph(chart_data, links, nodes, hidden=false, restart=tru
         }
         return 10
       })
-      .on("click", (event) => {
-        if (chart_data.selection.has(event.target.__data__.id)) {
-          chart_data.selection.delete(event.target.__data__.id)
-        } else {
-          chart_data.selection.add(event.target.__data__.id)
-        }
-        update_selection(chart_data)
-      })
+      // .on("click", (event) => {
+      //   if (chart_data.selection.has(event.target.__data__.id)) {
+      //     chart_data.selection.delete(event.target.__data__.id)
+      //   } else {
+      //     chart_data.selection.add(event.target.__data__.id)
+      //   }
+      //   update_selection(chart_data)
+      // })
       .call(d3.drag()
         .on("start", e => dragstart(e, simulation))
         .on("drag", e => dragdrag(e, simulation))

@@ -8,34 +8,27 @@ export function distance(source, target) {
 }
 
 export function cosine_similarity(source, target) {
-    // Take dot product of the two vectors.
-    let dot_product = source.map((x, index) => {
-        return x * target[index];
-    }).reduce((x, y) => {
-        return x + y
-    }, 0);
+    let dot_product = 0, mag_source = 0, mag_target = 0;
 
-    // Now get the magnitude of the source and target vectors
-    let mag_source = Math.sqrt(source.map((x) => {
-        return x * x;
-    }).reduce((x, y) => {
-        return x + y;
-    }, 0));
-
-    let mag_target = Math.sqrt(target.map((x) => {
-        return x * x;
-    }).reduce((x, y) => {
-        return x + y;
-    }, 0));
+    source.forEach((x, index) => {
+        let y = target[index];
+        dot_product += x * y
+        mag_source += x * x
+        mag_target += y * y
+    });
 
     // Now join everything together
-    let similarity = dot_product / (mag_source * mag_target)
+    const denominator = (Math.sqrt(mag_source) * Math.sqrt(mag_target))
+    // Handle zero vectors as maximally distant.
+    if (denominator === 0) {
+        return 1;
+    }
+
+    const similarity = dot_product / (Math.sqrt(mag_source) * Math.sqrt(mag_target))
 
     // Similarity is a value between -1 and 1. Where 1 is the closest together.
-    // To meaningfully use this in the graph we need to reverse this. So 1 is farther apart and -1 is close.
-    // Then we will shift the distances to between 0 and 2 instead of -1 and 1.
-    similarity = (similarity * -1) + 1
-    return similarity
+    // To meaningfully use this in the graph we need to convert to cosine distance.
+    return 1 - similarity
 }
 
 export function add(source, target) {
