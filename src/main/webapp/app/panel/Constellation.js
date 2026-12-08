@@ -39,7 +39,10 @@ Ext.define('Voyant.panel.Constellation', {
 			linkStrength: 'Link Strength',
 			bodyStrength: 'Body Strength',
 			help: 'Constellation produces a specialized network graph of high frequency terms that are connected by similar word vectors.',
-			helpTip: 'Constellation produces a specialized network graph of high frequency terms that are connected by similar word vectors.'
+			helpTip: 'Constellation produces a specialized network graph of high frequency terms that are connected by similar word vectors.',
+			loadingModel: 'Loading model',
+			errorLoadingModel: 'Error loading model',
+			creatingEmbeddings: 'Creating vector embeddings'
 		},
 		api: {
 			/**
@@ -488,13 +491,22 @@ Ext.define('Voyant.panel.Constellation', {
 			runtime_args: {pooling: "mean", normalize: true},
 		}
 
-		// TODO: Warn user that model is loading.
-		Voyant.panel.Constellation.hg.load_embed_model(model_data).then(() => {
-			// TODO: Warn user that model is creating vector embeddings.
-			Voyant.panel.Constellation.hg.populate_embed_data(model_input).then(nodes => {
-				this.handleData(nodes);
+		var visParent = this.down('#visParent');
+		visParent.setLoading(this.localize('loadingModel'));
+		Voyant.panel.Constellation.hg.load_embed_model(model_data)
+			.then(() => {
+				visParent.setLoading(this.localize('creatingEmbeddings'));
+				setTimeout(function() {
+					Voyant.panel.Constellation.hg.populate_embed_data(model_input).then(nodes => {
+						this.handleData(nodes);
+						visParent.setLoading(false);
+					})
+				}.bind(this), 10);
 			})
-		})
+			.catch((err) => {
+				this.showError(this.localize('errorLoadingModel'));
+				visParent.setLoading(false);
+			});
 	},
 
 	handleAnalysis: function(store) {
