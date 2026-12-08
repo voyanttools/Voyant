@@ -1,4 +1,4 @@
-<% String voyant_js_id = "ec00dc1ceb56c97ac7f59f8fb3006830"; %>
+<% String voyant_js_id = "bb7fd9dce83707e396496bb7c90784ee"; %>
 <%
 String base_js = (String) request.getAttribute("base");
 String lang_js = (String) request.getAttribute("lang");
