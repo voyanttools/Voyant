@@ -1,6 +1,5 @@
 import * as transformers from "../../transformers/transformers-4-3-2";
 
-export let utils = library;
 
 export function loadModel(config, override) {
   let chatbot = new Provider(config, override);

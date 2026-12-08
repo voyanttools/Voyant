@@ -474,17 +474,6 @@ Ext.define('Voyant.panel.Constellation', {
 		}
 	},
 
-	loadHuggingFace: function() {
-		if (!this._hfPromise) {
-			let me = this;
-			this._hfPromise = Voyant.panel.Constellation.loadHuggingFace().catch(e => {
-				me._hfPromise = null;
-				throw e;
-			})
-		}
-		return this._hfPromise;
-	},
-
 	handleTerms: function(store, records) {
 		let tokens = records.map(x => x.getData())
 
@@ -492,20 +481,18 @@ Ext.define('Voyant.panel.Constellation', {
 
 		tokens.forEach(token => model_input[token.term] = token.term)
 
-		this.loadHuggingFace().then(hg => {
-			let model_data = {
-				name: "minishlab/potion-multilingual-128m-onnx", // TODO: Add model selector.
-				type: "feature-extraction",
-				args: {},
-				runtime_args: {pooling: "mean", normalize: true},
-			}
+		let model_data = {
+			name: "Xenova/gte-small", // TODO: Add model selector.
+			type: "feature-extraction",
+			args: {},
+			runtime_args: {pooling: "mean", normalize: true},
+		}
 
-			// TODO: Warn user that model is loading.
-			hg.load_embed_model(model_data).then(() => {
-				// TODO: Warn user that model is creating vector embeddings.
-				hg.populate_embed_data(model_input).then(nodes => {
-					this.handleData(nodes);
-				})
+		// TODO: Warn user that model is loading.
+		Voyant.panel.Constellation.hg.load_embed_model(model_data).then(() => {
+			// TODO: Warn user that model is creating vector embeddings.
+			Voyant.panel.Constellation.hg.populate_embed_data(model_input).then(nodes => {
+				this.handleData(nodes);
 			})
 		})
 	},
