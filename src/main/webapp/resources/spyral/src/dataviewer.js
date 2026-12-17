@@ -61,15 +61,12 @@ class DataViewer {
 
 					this.render(indent+0, createdItem.right, key, n);
 				}
-			} else if (type === 'Object') {
-				for (let key in data) {
-					if (data.hasOwnProperty(key)) {
+			} else if (type === 'Object' || type === 'Function') {
+				for (let [key, value] of Object.entries(data)) {
+					exportDataParentContext.push({});
+					this.exportDataContext = exportDataParentContext[exportDataParentContext.length-1];
 
-						exportDataParentContext.push({});
-						this.exportDataContext = exportDataParentContext[exportDataParentContext.length-1];
-
-						this.render(indent+0, createdItem.right, key, data[key]);
-					}
+					this.render(indent+0, createdItem.right, key, value);
 				}
 			} else {
 				for (let i = 0, l = data.length; i < l; i++) {
@@ -108,10 +105,10 @@ class DataViewer {
 				numChildren = data.childNodes.length;
 				bracketL = '<';
 				bracketR = '>';
-			} else if (type === 'Object') {
+			} else if (type === 'Object' || type === 'Function') {
 				numChildren = Object.keys(data).length;
-				bracketL = '{';
-				bracketR = '}';
+				bracketL = type === 'Object' ? '{' : '[';
+				bracketR = type === 'Object' ? '}' : ']';
 			} else {
 				numChildren = data.length;
 				bracketL = '[';
@@ -188,8 +185,9 @@ function getTypeData(val) {
 	if (Util.isNumber(val)) type = 'Number';
 	if (Util.isBoolean(val)) type = 'Boolean';
 	if (Util.isNull(val)) type = 'Null';
+	if (Util.isFunction(val)) type = 'Function';
 
-	const basicType = type !== 'Node' && type !== 'Object' && type !== 'Array';
+	const basicType = type !== 'Node' && type !== 'Object' && type !== 'Array' && type !== 'Function';
 
 	return {type, basicType};
 }
